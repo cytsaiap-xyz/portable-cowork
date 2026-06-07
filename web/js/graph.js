@@ -70,3 +70,48 @@ export function buildDraftBody({ to = [], cc = [], subject = '', bodyText = '' }
 export function buildReplyBody(comment) {
   return { comment };
 }
+
+// ---- Network shells (verified via manual smoke test) ----
+
+async function graphFetch(token, { url, method, headers = {} }, jsonBody) {
+  const opts = { method, headers: { ...headers, Authorization: `Bearer ${token}` } };
+  if (jsonBody !== undefined) {
+    opts.headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(jsonBody);
+  }
+  const res = await fetch(url, opts);
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    throw new Error(`Graph error ${res.status}: ${text.slice(0, 300)}`);
+  }
+  // 202 (sendMail/reply) and 204 have no JSON body.
+  if (res.status === 202 || res.status === 204) return null;
+  return res.json();
+}
+
+export async function listInbox(token, opts = {}) {
+  const json = await graphFetch(token, buildListInboxRequest(opts));
+  return parseMessageList(json);
+}
+
+export async function getMessage(token, id) {
+  return graphFetch(token, buildGetMessageRequest(id));
+}
+
+export async function sendMail(token, mail) {
+  await graphFetch(token, { url: 'https://graph.microsoft.com/v1.0/me/sendMail', method: 'POST' }, buildSendMailBody(mail));
+  return { queued: true };
+}
+
+export async function createDraft(token, mail) {
+  return graphFetch(token, { url: 'https://graph.microsoft.com/v1.0/me/messages', method: 'POST' }, buildDraftBody(mail));
+}
+
+export async function replyToMessage(token, id, comment) {
+  await graphFetch(
+    token,
+    { url: `https://graph.microsoft.com/v1.0/me/messages/${encodeURIComponent(id)}/reply`, method: 'POST' },
+    buildReplyBody(comment),
+  );
+  return { queued: true };
+}
