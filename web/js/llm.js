@@ -10,6 +10,9 @@ export function buildChatRequest(messages, opts = {}, vllm = {}) {
     temperature: opts.temperature ?? 0.3,
     stream: false,
   };
+  if (opts.tools) body.tools = opts.tools;
+  if (opts.tool_choice) body.tool_choice = opts.tool_choice;
+  if (opts.max_tokens) body.max_tokens = opts.max_tokens;
   return {
     url: `${resolveVllmBaseUrl(vllm)}/chat/completions`,
     method: 'POST',
@@ -22,6 +25,12 @@ export function parseChatResponse(json) {
   const content = json?.choices?.[0]?.message?.content;
   if (typeof content !== 'string') throw new Error('vLLM returned no choices/content');
   return content;
+}
+
+export function parseChatMessage(json) {
+  const message = json?.choices?.[0]?.message;
+  if (!message || typeof message !== 'object') throw new Error('vLLM returned no message');
+  return message; // { role, content, tool_calls? }
 }
 
 // ---- Network shell (verified via manual smoke test) ----
