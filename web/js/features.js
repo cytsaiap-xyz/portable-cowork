@@ -32,3 +32,23 @@ export function buildReplyPrompt(originalMessage, intent) {
     { role: 'user', content: `${intentLine}\n\nReply to this email:\nSubject: ${originalMessage.subject}\nFrom: ${originalMessage.from}\n\n${originalMessage.bodyText}` },
   ];
 }
+
+// ---- Orchestrators (dependency-injected; wired to graph+llm in app.js) ----
+// deps.fetchMessage(id) -> { subject, from, bodyText, ... }
+// deps.runChat(messages) -> string
+
+export async function summarizeMessage(deps, messageId) {
+  const message = await deps.fetchMessage(messageId);
+  return deps.runChat(buildSummaryPrompt(message));
+}
+
+export async function draftEmail(deps, instruction) {
+  const text = await deps.runChat(buildDraftPrompt(instruction));
+  return parseDraftOutput(text);
+}
+
+export async function replyToMessage(deps, messageId, intent) {
+  const original = await deps.fetchMessage(messageId);
+  const bodyText = await deps.runChat(buildReplyPrompt(original, intent));
+  return { bodyText, original };
+}

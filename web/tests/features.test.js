@@ -37,3 +37,30 @@ test('buildReplyPrompt includes original and intent', () => {
   assert.match(out[1].content, /Q3 budget/);
   assert.match(out[1].content, /decline politely/);
 });
+
+import { summarizeMessage, draftEmail, replyToMessage } from '../js/features.js';
+
+test('summarizeMessage fetches the message then runs chat', async () => {
+  const deps = {
+    fetchMessage: async (id) => ({ id, subject: 'S', from: 'a@b.com', bodyText: 'body text' }),
+    runChat: async (messages) => `SUMMARY of: ${messages[1].content.includes('body text')}`,
+  };
+  const out = await summarizeMessage(deps, 'msg-1');
+  assert.equal(out, 'SUMMARY of: true');
+});
+
+test('draftEmail runs chat and parses subject/body', async () => {
+  const deps = { runChat: async () => 'Subject: Hello\n\nThis is the body.' };
+  const out = await draftEmail(deps, 'say hello');
+  assert.deepEqual(out, { subject: 'Hello', body: 'This is the body.' });
+});
+
+test('replyToMessage fetches original then returns reply body', async () => {
+  const deps = {
+    fetchMessage: async () => ({ subject: 'S', from: 'a@b.com', bodyText: 'orig' }),
+    runChat: async () => 'Thanks, sounds good.',
+  };
+  const out = await replyToMessage(deps, 'id-9', 'confirm');
+  assert.equal(out.bodyText, 'Thanks, sounds good.');
+  assert.equal(out.original.subject, 'S');
+});
