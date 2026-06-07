@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $webDir = Join-Path $root 'web'
-$configPath = Join-Path $root 'config.json'
+$configPath = Join-Path $webDir 'config.json'
 
 $port = 5500
 if (Test-Path $configPath) {

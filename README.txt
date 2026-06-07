@@ -10,7 +10,7 @@ FIRST-TIME SETUP (admin / one-time)
        - API permissions (delegated): User.Read, Mail.Read, Mail.Send, Mail.ReadWrite
        - Grant admin consent if your tenant requires it
        - Copy the Application (client) ID and Directory (tenant) ID
-  2) Edit config.json in this folder:
+  2) Edit web/config.json:
        - microsoft.tenantId, microsoft.clientId
        - vllm.host + vllm.port (or vllm.baseUrl), vllm.model, vllm.apiKey (if needed)
   3) Make sure the vLLM server allows CORS from http://localhost:5500

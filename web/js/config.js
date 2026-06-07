@@ -64,7 +64,7 @@ export function saveOverrides(overrides) {
 }
 
 export async function loadConfig() {
-  const res = await fetch('../config.json', { cache: 'no-store' });
+  const res = await fetch('config.json', { cache: 'no-store' });
   if (!res.ok) throw new Error(`Could not load config.json (HTTP ${res.status})`);
   const fileConfig = await res.json();
   _cache = mergeConfig(fileConfig, getOverrides());
