@@ -23,3 +23,20 @@ export function parseChatResponse(json) {
   if (typeof content !== 'string') throw new Error('vLLM returned no choices/content');
   return content;
 }
+
+// ---- Network shell (verified via manual smoke test) ----
+
+export async function chat(messages, opts = {}, vllm = {}) {
+  const req = buildChatRequest(messages, opts, vllm);
+  let res;
+  try {
+    res = await fetch(req.url, { method: req.method, headers: req.headers, body: req.body });
+  } catch (e) {
+    throw new Error(`Could not reach the AI service at ${req.url}. Check vLLM URL/CORS. (${e.message})`);
+  }
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    throw new Error(`vLLM error ${res.status}: ${text.slice(0, 300)}`);
+  }
+  return parseChatResponse(await res.json());
+}
