@@ -4,9 +4,17 @@ import * as auth from './auth.js';
 import * as graph from './graph.js';
 import * as llm from './llm.js';
 import * as features from './features.js';
+import * as agent from './agent.js';
 import * as ui from './ui.js';
 
 let cfg = null;
+
+let chatHistory = [{ role: 'system', content: agent.AGENT_SYSTEM_PROMPT }];
+let chatBusy = false;
+
+function splitAddrs(s) {
+  return (s || '').split(',').map((x) => x.trim()).filter(Boolean);
+}
 
 // Build the deps object features.js orchestrators expect, bound to the live token + config.
 function makeDeps(token) {
@@ -94,6 +102,97 @@ function startNewEmail() {
   });
 }
 
+async function testConnection() {
+  ui.showBanner('Testing connections…');
+  const results = [];
+  // vLLM
+  try {
+    await llm.ping(cfg.vllm);
+    results.push('vLLM: OK');
+  } catch (e) {
+    results.push(`vLLM: FAILED — ${e.message}`);
+  }
+  // Microsoft Graph (requires sign-in)
+  if (!auth.getAccount()) {
+    results.push('Microsoft: sign in first to test Graph');
+  } else {
+    try {
+      const token = await auth.getToken();
+      const me = await graph.getMe(token);
+      results.push(`Microsoft: OK (${me.userPrincipalName || me.mail || me.displayName || 'signed in'})`);
+    } catch (e) {
+      results.push(`Microsoft: FAILED — ${e.message}`);
+    }
+  }
+  const failed = results.some((r) => r.includes('FAILED'));
+  ui.showBanner(results.join('   |   '), failed);
+}
+
+function makeToolExecutor(token) {
+  return async (name, args) => {
+    if (name === 'list_inbox') {
+      const top = Math.min(Number(args.top) || 15, 50);
+      return graph.listInbox(token, { top, search: args.search });
+    }
+    if (name === 'get_message') {
+      const m = await graph.getMessage(token, args.id);
+      return {
+        id: m.id,
+        subject: m.subject || '(no subject)',
+        from: m.from?.emailAddress?.address || '',
+        bodyText: graph.extractMessageBodyText(m),
+      };
+    }
+    if (name === 'propose_email') {
+      ui.openComposeDialog(
+        { mode: 'new', to: args.to || '', subject: args.subject || '', body: args.body || '' },
+        {
+          onSend: (d) => withToken(async (t) => { await graph.sendMail(t, { to: splitAddrs(d.to), subject: d.subject, bodyText: d.body }); ui.showBanner('Sent (queued by Outlook).'); }),
+          onSaveDraft: (d) => withToken(async (t) => { await graph.createDraft(t, { to: splitAddrs(d.to), subject: d.subject, bodyText: d.body }); ui.showBanner('Saved to Outlook Drafts.'); }),
+        },
+      );
+      return { status: 'draft_shown', note: 'A new-email draft was shown to the user to review and send.' };
+    }
+    if (name === 'propose_reply') {
+      ui.openComposeDialog(
+        { mode: 'reply', body: args.body || '' },
+        {
+          onSend: (d) => withToken(async (t) => { await graph.replyToMessage(t, args.message_id, d.body); ui.showBanner('Reply sent (queued by Outlook).'); }),
+        },
+      );
+      return { status: 'draft_shown', note: 'A reply draft was shown to the user to review and send.' };
+    }
+    return { error: `Unknown tool: ${name}` };
+  };
+}
+
+function showAgent() {
+  ui.setAgentActive(true);
+  ui.renderChat(chatHistory, onChatSend, chatBusy);
+}
+
+function onChatSend(text) {
+  if (chatBusy) return;
+  chatHistory.push({ role: 'user', content: text });
+  chatBusy = true;
+  ui.renderChat(chatHistory, onChatSend, true);
+  withToken(async (token) => {
+    const deps = {
+      chatWithTools: (messages, tools) => llm.chatWithTools(messages, tools, cfg.vllm),
+      executeTool: makeToolExecutor(token),
+    };
+    try {
+      const out = await agent.runAgentTurn(chatHistory, deps);
+      chatHistory = out.messages;
+    } catch (e) {
+      chatHistory.push({ role: 'assistant', content: `Error: ${e.message}` });
+    } finally {
+      chatBusy = false;
+      ui.renderChat(chatHistory, onChatSend, false);
+    }
+  });
+}
+
 function openSettings() {
   const form = ui.els.settingsForm();
   form.tenantId.value = cfg.microsoft.tenantId || '';
@@ -131,6 +230,16 @@ async function main() {
   });
   ui.els.refresh().addEventListener('click', refreshInbox);
   ui.els.newEmail().addEventListener('click', startNewEmail);
+  ui.els.test().addEventListener('click', testConnection);
+  ui.els.agent().addEventListener('click', () => {
+    if (ui.els.agent().classList.contains('active')) {
+      // toggle back to inbox detail
+      ui.setAgentActive(false);
+      ui.els.detail().innerHTML = '';
+    } else {
+      showAgent();
+    }
+  });
 
   const missing = validateConfig(cfg);
   if (missing.length) {
