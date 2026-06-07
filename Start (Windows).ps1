@@ -34,26 +34,43 @@ $mime = @{
   '.txt'  = 'text/plain; charset=utf-8'
 }
 
+$rootFull = [System.IO.Path]::GetFullPath($webDir) + [System.IO.Path]::DirectorySeparatorChar
+
 try {
   while ($listener.IsListening) {
     $ctx = $listener.GetContext()
-    $rel = [System.Uri]::UnescapeDataString($ctx.Request.Url.AbsolutePath).TrimStart('/')
-    if ([string]::IsNullOrWhiteSpace($rel)) { $rel = 'index.html' }
-    $path = Join-Path $webDir $rel
+    # Per-request try/catch so one bad request can't kill the server.
+    try {
+      $rel = [System.Uri]::UnescapeDataString($ctx.Request.Url.AbsolutePath).TrimStart('/')
+      if ([string]::IsNullOrWhiteSpace($rel)) { $rel = 'index.html' }
+      $path = Join-Path $webDir $rel
 
-    if ((Test-Path $path) -and -not (Get-Item $path).PSIsContainer) {
-      $ext = [System.IO.Path]::GetExtension($path).ToLower()
-      $ct = $mime[$ext]; if (-not $ct) { $ct = 'application/octet-stream' }
-      $bytes = [System.IO.File]::ReadAllBytes($path)
-      $ctx.Response.ContentType = $ct
-      $ctx.Response.ContentLength64 = $bytes.Length
-      $ctx.Response.OutputStream.Write($bytes, 0, $bytes.Length)
-    } else {
-      $ctx.Response.StatusCode = 404
-      $msg = [System.Text.Encoding]::UTF8.GetBytes('404 Not Found')
-      $ctx.Response.OutputStream.Write($msg, 0, $msg.Length)
+      # Path-traversal guard: resolve the full path and require it stays inside web/.
+      # Neutralizes percent-encoded '..' (e.g. /..%2f..%2fconfig.json) that survives URL
+      # normalization and is only decoded by UnescapeDataString above.
+      $full = [System.IO.Path]::GetFullPath($path)
+
+      if (-not $full.StartsWith($rootFull, [System.StringComparison]::OrdinalIgnoreCase)) {
+        $ctx.Response.StatusCode = 403
+        $msg = [System.Text.Encoding]::UTF8.GetBytes('403 Forbidden')
+        $ctx.Response.OutputStream.Write($msg, 0, $msg.Length)
+      } elseif ((Test-Path $full) -and -not (Get-Item $full).PSIsContainer) {
+        $ext = [System.IO.Path]::GetExtension($full).ToLower()
+        $ct = $mime[$ext]; if (-not $ct) { $ct = 'application/octet-stream' }
+        $bytes = [System.IO.File]::ReadAllBytes($full)
+        $ctx.Response.ContentType = $ct
+        $ctx.Response.ContentLength64 = $bytes.Length
+        $ctx.Response.OutputStream.Write($bytes, 0, $bytes.Length)
+      } else {
+        $ctx.Response.StatusCode = 404
+        $msg = [System.Text.Encoding]::UTF8.GetBytes('404 Not Found')
+        $ctx.Response.OutputStream.Write($msg, 0, $msg.Length)
+      }
+    } catch {
+      try { $ctx.Response.StatusCode = 500 } catch { }
+    } finally {
+      try { $ctx.Response.OutputStream.Close() } catch { }
     }
-    $ctx.Response.OutputStream.Close()
   }
 } finally {
   $listener.Stop()
