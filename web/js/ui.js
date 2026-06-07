@@ -30,6 +30,10 @@ export const els = {
   banner: () => $('#banner'),
   settingsDialog: () => $('#settings-dialog'),
   settingsForm: () => $('#settings-form'),
+  test: () => $('#btn-test'),
+  agent: () => $('#btn-agent'),
+  composeDialog: () => $('#compose-dialog'),
+  composeForm: () => $('#compose-form'),
 };
 
 export function showBanner(message, isError = false) {
@@ -101,4 +105,54 @@ export function renderReplyComposer(message, prefillBody, onSend) {
     <label>Reply body <textarea id="r-body" rows="12">${escapeHtml(prefillBody)}</textarea></label>
     <div class="actions"><button id="r-send">Send reply</button></div>`;
   $('#r-send').addEventListener('click', () => onSend($('#r-body').value));
+}
+
+export function setAgentActive(active) {
+  els.agent().classList.toggle('active', Boolean(active));
+}
+
+export function renderChat(history, onSend, busy = false) {
+  const visible = history.filter((m) => m.role === 'user' || (m.role === 'assistant' && m.content));
+  const items = visible
+    .map((m) =>
+      `<div class="chat-msg chat-${m.role}"><div class="chat-role">${m.role === 'user' ? 'You' : 'Agent'}</div>` +
+      `<div class="chat-text">${escapeHtml(m.content)}</div></div>`,
+    )
+    .join('');
+  els.detail().innerHTML =
+    `<div class="chat-log" id="chat-log">${items || '<div class="muted">Ask the agent to summarize, find, draft, or reply to email.</div>'}</div>` +
+    `<div class="chat-input">` +
+    `<textarea id="chat-text" rows="3" placeholder="e.g. 'summarize my latest email' or 'reply to Bob that I'll attend'"${busy ? ' disabled' : ''}></textarea>` +
+    `<button id="chat-send"${busy ? ' disabled' : ''}>${busy ? 'Working…' : 'Send'}</button>` +
+    `</div>`;
+  const log = $('#chat-log');
+  if (log) log.scrollTop = log.scrollHeight;
+  const send = $('#chat-send');
+  if (send) {
+    send.addEventListener('click', () => {
+      const v = $('#chat-text').value.trim();
+      if (v) onSend(v);
+    });
+  }
+}
+
+// handlers: { onSend({to,subject,body}), onSaveDraft({to,subject,body}) }
+export function openComposeDialog({ mode = 'new', to = '', subject = '', body = '' }, handlers) {
+  const form = els.composeForm();
+  const dlg = els.composeDialog();
+  $('#compose-title').textContent = mode === 'reply' ? 'Review & send reply' : 'Review & send email';
+  form.to.value = to;
+  form.subject.value = subject;
+  form.body.value = body;
+  const isReply = mode === 'reply';
+  $('#compose-to-row').hidden = isReply;
+  $('#compose-subject-row').hidden = isReply;
+  $('#compose-draft').hidden = isReply; // reply has no save-to-draft in MVP
+  dlg.onclose = () => {
+    const action = dlg.returnValue;
+    const data = { to: form.to.value, subject: form.subject.value, body: form.body.value };
+    if (action === 'send') handlers.onSend(data);
+    else if (action === 'draft' && handlers.onSaveDraft) handlers.onSaveDraft(data);
+  };
+  dlg.showModal();
 }

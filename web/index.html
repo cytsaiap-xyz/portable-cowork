@@ -19,6 +19,8 @@
       <span id="account-label" class="muted"></span>
       <button id="btn-signin">Sign in</button>
       <button id="btn-signout" hidden>Sign out</button>
+      <button id="btn-test" title="Test vLLM + Microsoft connection">Test connection</button>
+      <button id="btn-agent" title="Toggle the AI agent chat">💬 Agent</button>
       <button id="btn-settings" title="Settings" aria-label="Settings">⚙︎</button>
     </div>
   </header>
@@ -39,6 +41,20 @@
       <div id="detail" class="detail"></div>
     </section>
   </main>
+
+  <dialog id="compose-dialog">
+    <form method="dialog" id="compose-form">
+      <h2 id="compose-title">Review &amp; send</h2>
+      <label id="compose-to-row">To <input name="to" /></label>
+      <label id="compose-subject-row">Subject <input name="subject" /></label>
+      <label>Body <textarea name="body" rows="10"></textarea></label>
+      <menu>
+        <button value="cancel">Cancel</button>
+        <button id="compose-draft" value="draft">Save to Drafts</button>
+        <button id="compose-send" value="send">Send</button>
+      </menu>
+    </form>
+  </dialog>
 
   <dialog id="settings-dialog">
     <form method="dialog" id="settings-form">

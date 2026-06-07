@@ -27,3 +27,13 @@ label { display: block; margin: 8px 0; font-size: 13px; }
 dialog { border: none; border-radius: 12px; padding: 20px; width: min(520px, 92vw); }
 menu { display: flex; gap: 8px; justify-content: flex-end; padding: 0; }
 .summary-box { background: #eef6ff; border: 1px solid #cfe3fb; border-radius: 8px; padding: 10px; margin-top: 10px; }
+.chat-log { display: flex; flex-direction: column; gap: 10px; height: calc(100% - 96px); overflow: auto; padding-right: 4px; }
+.chat-msg { max-width: 85%; padding: 8px 12px; border-radius: 12px; }
+.chat-user { align-self: flex-end; background: #0b5cab; color: #fff; }
+.chat-assistant { align-self: flex-start; background: #f1f3f5; color: #1f2328; }
+.chat-role { font-size: 11px; opacity: 0.7; margin-bottom: 2px; }
+.chat-text { white-space: pre-wrap; word-wrap: break-word; }
+.chat-input { display: flex; gap: 8px; margin-top: 10px; align-items: flex-end; }
+.chat-input textarea { flex: 1; }
+button.active { background: #08407a; color: #fff; }
+#compose-to-row[hidden], #compose-subject-row[hidden] { display: none; }
