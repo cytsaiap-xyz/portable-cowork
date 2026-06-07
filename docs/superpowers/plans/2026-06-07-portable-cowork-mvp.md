@@ -34,8 +34,14 @@ records them so the plan and the committed code stay in sync:
 7. **`index.html`** (Task 13) gains an explanatory comment for the deliberately-broad CSP
    `connect-src`, plus `role="alert" aria-live="polite"` on the banner and `aria-label="Settings"`
    on the gear button.
+8. **`config.json` lives inside `web/`** (Tasks 3/4/16), not the repo root. A browser `fetch`
+   resolves against the document base URL (`http://localhost:5500/`), and both launchers serve
+   `web/` as the web root — so the file the browser fetches must be `web/config.json` (fetched as
+   `config.json`). The PowerShell launcher reads the port from `web/config.json`. Verified live:
+   `GET /config.json` → 200. (A root-level `config.json` 404'd under both launchers.)
 
-Full automated suite after all corrections: **37 tests, 0 failing.**
+Full automated suite after all corrections: **37 tests, 0 failing.** First-run serve check verified
+(`config.json` and `index.html` both return 200 from `python -m http.server --directory web`).
 
 ---
 
@@ -59,11 +65,11 @@ portable-cowork/
 ├─ package.json                  ← Task 1  ({"type":"module"} so Node treats .js as ESM; dev-only)
 ├─ .gitignore                    ← Task 1
 ├─ README.txt                    ← Task 17
-├─ config.json                   ← Task 4  (default/template config)
-├─ Start (Windows).ps1           ← Task 16 (PowerShell static server launcher)
+├─ Start (Windows).ps1           ← Task 16 (PowerShell static server launcher; reads web/config.json)
 ├─ start-python.txt              ← Task 17 (Python launcher command)
 └─ web/
    ├─ index.html                 ← Task 13
+   ├─ config.json                ← Task 4  (default/template config — MUST be inside web/ so the browser can fetch it)
    ├─ css/styles.css             ← Task 13
    ├─ js/
    │  ├─ config.js               ← Tasks 2-3  (config load + merge + validate)
@@ -328,7 +334,7 @@ export function saveOverrides(overrides) {
 }
 
 export async function loadConfig() {
-  const res = await fetch('../config.json', { cache: 'no-store' });
+  const res = await fetch('config.json', { cache: 'no-store' });
   if (!res.ok) throw new Error(`Could not load config.json (HTTP ${res.status})`);
   const fileConfig = await res.json();
   _cache = mergeConfig(fileConfig, getOverrides());
@@ -341,8 +347,10 @@ export function getConfig() {
 }
 ```
 
-> Note: `config.json` lives one level above `web/` so the app fetches it as `../config.json`
-> relative to a module under `web/js/`. (Confirmed against folder layout in Task 4 / spec §4.2.)
+> Note: `config.json` MUST live INSIDE the served `web/` directory. A browser `fetch` resolves
+> relative to the document base URL (`http://localhost:5500/`), NOT the module's path — so the app
+> fetches `config.json` (served from `web/config.json`). A `../config.json` would resolve to the
+> server root and 404, since both launchers serve `web/` as the web root.
 
 - [ ] **Step 2: Re-run existing config tests (ensure no regression)**
 
@@ -361,13 +369,13 @@ git commit -m "feat(config): add browser config loader and localStorage override
 ## Task 4: Default `config.json`
 
 **Files:**
-- Create: `config.json`
+- Create: `web/config.json`  (MUST be inside the served `web/` dir so the browser can fetch it)
 
 > Verification: manual (a static data file). No unit test.
 
-- [ ] **Step 1: Create `config.json` at repo root**
+- [ ] **Step 1: Create `web/config.json`**
 
-Create `config.json`:
+Create `web/config.json`:
 ```json
 {
   "microsoft": {
@@ -392,13 +400,13 @@ Create `config.json`:
 
 - [ ] **Step 2: Verify it is valid JSON**
 
-Run: `node -e "JSON.parse(require('fs').readFileSync('config.json','utf8')); console.log('valid json')"`
+Run: `node -e "JSON.parse(require('fs').readFileSync('web/config.json','utf8')); console.log('valid json')"`
 Expected: `valid json`
 
 - [ ] **Step 3: Commit**
 
 ```bash
-git add config.json
+git add web/config.json
 git commit -m "feat(config): add default config.json template"
 ```
 
@@ -1649,7 +1657,7 @@ $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $webDir = Join-Path $root 'web'
-$configPath = Join-Path $root 'config.json'
+$configPath = Join-Path $webDir 'config.json'
 
 $port = 5500
 if (Test-Path $configPath) {
@@ -1789,7 +1797,7 @@ FIRST-TIME SETUP (admin / one-time)
        - API permissions (delegated): User.Read, Mail.Read, Mail.Send, Mail.ReadWrite
        - Grant admin consent if your tenant requires it
        - Copy the Application (client) ID and Directory (tenant) ID
-  2) Edit config.json in this folder:
+  2) Edit web/config.json:
        - microsoft.tenantId, microsoft.clientId
        - vllm.host + vllm.port (or vllm.baseUrl), vllm.model, vllm.apiKey (if needed)
   3) Make sure the vLLM server allows CORS from http://localhost:5500

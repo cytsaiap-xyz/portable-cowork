@@ -94,9 +94,10 @@ portable-cowork/
 ├─ Start (Windows).ps1          ← right-click → Run with PowerShell (primary launcher)
 ├─ start-python.txt             ← one-line Python command (alternative launcher)
 ├─ README.txt                   ← how to launch + first-time setup
-├─ config.json                  ← tenantId / clientId / redirectUri / scopes / vLLM URL
 └─ web/
    ├─ index.html
+   ├─ config.json               ← tenantId / clientId / redirectUri / scopes / vLLM URL
+   │                              (inside web/ so the browser can fetch it)
    ├─ css/
    │  └─ styles.css
    ├─ js/
