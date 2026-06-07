@@ -1,0 +1,19 @@
+{
+  "microsoft": {
+    "tenantId": "REPLACE_WITH_TENANT_ID",
+    "clientId": "REPLACE_WITH_CLIENT_ID",
+    "redirectUri": "http://localhost:5500",
+    "scopes": ["User.Read", "Mail.Read", "Mail.Send", "Mail.ReadWrite"]
+  },
+  "vllm": {
+    "host": "REPLACE_WITH_VLLM_HOST",
+    "port": 8000,
+    "baseUrl": "",
+    "apiKey": "",
+    "model": "REPLACE_WITH_MODEL_ID"
+  },
+  "app": {
+    "port": 5500,
+    "inboxPageSize": 25
+  }
+}
