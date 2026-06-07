@@ -14,6 +14,24 @@
 
 ---
 
+## Post-audit corrections (applied after a whole-project review)
+
+The committed code reflects these fixes (made after Tasks 1–8):
+1. **Graph `$search`+`$orderby` 400 (Critical):** `buildListInboxRequest` now omits `$orderby` when a
+   `search` term is present (Graph rejects the combination on messages). +2 regression tests. This is
+   in the MVP plan's `graph.js`; it directly affects the agent's `list_inbox` search path.
+2. **Chat busy-stuck (Important):** `onChatSend` (Task 7) now owns its own `auth.getToken()` inside a
+   `try/finally` instead of relying on `withToken`'s callback, so `chatBusy` always resets even when
+   token acquisition fails.
+3. **Agent toggle desync (Important):** `ui.setAgentActive(false)` is called at the top of
+   `openMessage`/`startReply`/`startNewEmail` so the 💬 Agent button state matches the visible pane.
+4. **Docs/launcher:** README gained a port-change lockstep note, an apiKey commit caution, and a
+   Troubleshooting section; the PowerShell launcher prints a friendly error if the port is unavailable.
+
+Full suite after corrections: **54 tests, 0 failing.**
+
+---
+
 ## Conventions (same as Phase 1)
 - Pure functions exported + unit-tested; impure shells (fetch/DOM) get complete code, verified in the manual smoke task.
 - Run one test file: `node --test web/tests/<name>.test.js`. Full suite: `node --test web/tests/*.test.js`.
