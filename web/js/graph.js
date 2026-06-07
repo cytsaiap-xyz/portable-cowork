@@ -38,6 +38,10 @@ export function buildGetMessageRequest(id) {
   };
 }
 
+export function buildGetMeRequest() {
+  return { url: `${GRAPH_BASE}/me`, method: 'GET', headers: {} };
+}
+
 export function extractMessageBodyText(message) {
   const body = message?.body || {};
   const content = body.content || '';
@@ -97,6 +101,10 @@ export async function listInbox(token, opts = {}) {
 
 export async function getMessage(token, id) {
   return graphFetch(token, buildGetMessageRequest(id));
+}
+
+export async function getMe(token) {
+  return graphFetch(token, buildGetMeRequest());
 }
 
 export async function sendMail(token, mail) {

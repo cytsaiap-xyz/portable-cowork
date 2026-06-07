@@ -69,3 +69,11 @@ test('buildDraftBody returns a message object (no wrapper)', () => {
 test('buildReplyBody includes comment', () => {
   assert.deepEqual(buildReplyBody('Thanks!'), { comment: 'Thanks!' });
 });
+
+import { buildGetMeRequest } from '../js/graph.js';
+
+test('buildGetMeRequest targets /me with GET', () => {
+  const req = buildGetMeRequest();
+  assert.match(req.url, /\/me$/);
+  assert.equal(req.method, 'GET');
+});
