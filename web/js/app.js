@@ -1,5 +1,5 @@
 // app.js — entry point. Loads config, wires auth + graph + llm + features into the UI.
-import { loadConfig, getConfig, validateConfig, resolveVllmBaseUrl, getOverrides, saveOverrides } from './config.js';
+import { loadConfig, validateConfig, resolveVllmBaseUrl, getOverrides, saveOverrides } from './config.js';
 import * as auth from './auth.js';
 import * as graph from './graph.js';
 import * as llm from './llm.js';
@@ -31,7 +31,7 @@ async function withToken(fn) {
     return await fn(token);
   } catch (e) {
     ui.showBanner(e.message, true);
-    throw e;
+    // Do not re-throw: handlers are fire-and-forget; the banner is the only intended effect.
   }
 }
 

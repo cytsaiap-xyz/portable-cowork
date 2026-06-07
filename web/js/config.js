@@ -24,18 +24,24 @@ export function mergeConfig(fileConfig = {}, overrides = {}) {
   return out;
 }
 
+function isMissing(v) {
+  return !v || (typeof v === 'string' && v.startsWith('REPLACE_WITH'));
+}
+
 export function validateConfig(cfg = {}) {
   const missing = [];
   const ms = cfg.microsoft || {};
-  if (!ms.tenantId) missing.push('microsoft.tenantId is required');
-  if (!ms.clientId) missing.push('microsoft.clientId is required');
-  if (!ms.redirectUri) missing.push('microsoft.redirectUri is required');
+  if (isMissing(ms.tenantId)) missing.push('microsoft.tenantId is required');
+  if (isMissing(ms.clientId)) missing.push('microsoft.clientId is required');
+  if (isMissing(ms.redirectUri)) missing.push('microsoft.redirectUri is required');
   const vllm = cfg.vllm || {};
+  const explicit = (vllm.baseUrl || '').trim();
   const base = resolveVllmBaseUrl(vllm);
-  if (!/^https?:\/\/.+/.test(base) || base.includes('://:')) {
+  const hostMissing = !explicit && isMissing(vllm.host);
+  if (hostMissing || !/^https?:\/\/.+/.test(base) || base.includes('://:') || base.includes('REPLACE_WITH')) {
     missing.push('vllm baseUrl (or host+port) is required');
   }
-  if (!vllm.model) missing.push('vllm.model is required');
+  if (isMissing(vllm.model)) missing.push('vllm.model is required');
   return missing;
 }
 

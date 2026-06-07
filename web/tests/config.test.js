@@ -26,6 +26,17 @@ test('validateConfig lists missing required fields', () => {
   assert.ok(missing.some((m) => m.includes('vllm')));
 });
 
+test('validateConfig treats REPLACE_WITH* placeholders as missing', () => {
+  const missing = validateConfig({
+    microsoft: { tenantId: 'REPLACE_WITH_TENANT_ID', clientId: 'REPLACE_WITH_CLIENT_ID', redirectUri: 'http://localhost:5500' },
+    vllm: { host: 'REPLACE_WITH_VLLM_HOST', port: 8000, baseUrl: '', model: 'REPLACE_WITH_MODEL_ID' },
+  });
+  assert.ok(missing.some((m) => m.includes('tenantId')));
+  assert.ok(missing.some((m) => m.includes('clientId')));
+  assert.ok(missing.some((m) => m.includes('vllm')));
+  assert.ok(missing.some((m) => m.includes('model')));
+});
+
 test('validateConfig returns empty when complete', () => {
   const ok = validateConfig({
     microsoft: { tenantId: 't', clientId: 'c', redirectUri: 'r' },
