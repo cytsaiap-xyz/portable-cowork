@@ -1,0 +1,11 @@
+Portable Cowork — alternative launcher (machines that have Python 3)
+
+Open a terminal in this folder and run:
+
+    python -m http.server 5500 --directory web
+
+Then open:  http://localhost:5500
+
+If you changed "app.port" in config.json, use that port number in BOTH the command
+above and the redirect URI registered in Azure.
+(On some systems the command is "python3" instead of "python".)
