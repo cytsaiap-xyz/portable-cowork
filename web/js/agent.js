@@ -82,3 +82,31 @@ export function parseToolCalls(message) {
     return { id: c.id, name: c.function?.name, args };
   });
 }
+
+// ---- Agent loop (dependency-injected; wired to llm + graph in app.js) ----
+// deps.chatWithTools(messages, tools) -> assistant message ({content, tool_calls?})
+// deps.executeTool(name, args) -> JSON-serializable result
+
+export async function runAgentTurn(history, deps, opts = {}) {
+  const maxSteps = opts.maxSteps ?? 5;
+  const tools = buildToolSchemas();
+  const messages = history.slice();
+  for (let step = 0; step < maxSteps; step++) {
+    const message = await deps.chatWithTools(messages, tools);
+    messages.push(message);
+    const calls = parseToolCalls(message);
+    if (calls.length === 0) {
+      return { messages, reply: message.content || '' };
+    }
+    for (const call of calls) {
+      let result;
+      try {
+        result = await deps.executeTool(call.name, call.args);
+      } catch (e) {
+        result = { error: e.message };
+      }
+      messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(result) });
+    }
+  }
+  return { messages, reply: 'I reached the maximum number of steps. Please refine your request.' };
+}
