@@ -140,6 +140,7 @@ export function renderChat(history, onSend, busy = false) {
 export function openComposeDialog({ mode = 'new', to = '', subject = '', body = '' }, handlers) {
   const form = els.composeForm();
   const dlg = els.composeDialog();
+  if (dlg.open) dlg.close(); // avoid InvalidStateError if a prior draft is still open
   $('#compose-title').textContent = mode === 'reply' ? 'Review & send reply' : 'Review & send email';
   form.to.value = to;
   form.subject.value = subject;

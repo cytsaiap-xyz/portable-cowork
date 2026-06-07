@@ -184,6 +184,10 @@ function onChatSend(text) {
     try {
       const out = await agent.runAgentTurn(chatHistory, deps);
       chatHistory = out.messages;
+      // If the turn ended with no visible text (e.g. it opened a compose dialog), give feedback.
+      if (!out.reply || !out.reply.trim()) {
+        chatHistory.push({ role: 'assistant', content: 'Done — check the draft dialog if one opened, or ask me anything else.' });
+      }
     } catch (e) {
       chatHistory.push({ role: 'assistant', content: `Error: ${e.message}` });
     } finally {
