@@ -33,9 +33,9 @@ export function parseChatMessage(json) {
   return message; // { role, content, tool_calls? }
 }
 
-// ---- Network shell (verified via manual smoke test) ----
+// ---- Network shells (verified via manual smoke test) ----
 
-export async function chat(messages, opts = {}, vllm = {}) {
+async function requestCompletions(messages, opts, vllm) {
   const req = buildChatRequest(messages, opts, vllm);
   let res;
   try {
@@ -47,5 +47,19 @@ export async function chat(messages, opts = {}, vllm = {}) {
     const text = await res.text().catch(() => '');
     throw new Error(`vLLM error ${res.status}: ${text.slice(0, 300)}`);
   }
-  return parseChatResponse(await res.json());
+  return res.json();
+}
+
+export async function chat(messages, opts = {}, vllm = {}) {
+  return parseChatResponse(await requestCompletions(messages, opts, vllm));
+}
+
+export async function chatWithTools(messages, tools, vllm = {}) {
+  return parseChatMessage(await requestCompletions(messages, { tools }, vllm));
+}
+
+export async function ping(vllm = {}) {
+  const json = await requestCompletions([{ role: 'user', content: 'ping' }], { max_tokens: 1, temperature: 0 }, vllm);
+  parseChatMessage(json); // throws if the shape is wrong
+  return { ok: true };
 }
