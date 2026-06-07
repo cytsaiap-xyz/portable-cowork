@@ -14,8 +14,13 @@ function recipients(addresses = []) {
 }
 
 export function buildListInboxRequest({ top = 25, search } = {}) {
-  let url = `${GRAPH_BASE}/me/mailFolders/inbox/messages?$top=${top}&$select=${LIST_SELECT}&$orderby=receivedDateTime%20desc`;
-  if (search) url += `&$search=${encodeURIComponent(`"${search}"`)}`;
+  let url = `${GRAPH_BASE}/me/mailFolders/inbox/messages?$top=${top}&$select=${LIST_SELECT}`;
+  if (search) {
+    // Graph rejects $search combined with $orderby on messages — search returns relevance order.
+    url += `&$search=${encodeURIComponent(`"${search}"`)}`;
+  } else {
+    url += `&$orderby=receivedDateTime%20desc`;
+  }
   return { url, method: 'GET', headers: { ...TEXT_BODY_HEADER } };
 }
 

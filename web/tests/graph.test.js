@@ -24,6 +24,18 @@ test('buildListInboxRequest adds $search when provided', () => {
   assert.match(req.url, /\$search=%22invoice%22/);
 });
 
+test('buildListInboxRequest omits $orderby when searching (Graph rejects $search+$orderby)', () => {
+  const req = buildListInboxRequest({ top: 10, search: 'invoice' });
+  assert.match(req.url, /\$search=/);
+  assert.doesNotMatch(req.url, /\$orderby/);
+});
+
+test('buildListInboxRequest includes $orderby when not searching', () => {
+  const req = buildListInboxRequest({ top: 10 });
+  assert.match(req.url, /\$orderby=receivedDateTime/);
+  assert.doesNotMatch(req.url, /\$search/);
+});
+
 test('parseMessageList maps to summary shape', () => {
   const json = { value: [{ id: '1', subject: 'Hi', from: { emailAddress: { address: 'a@b.com' } }, receivedDateTime: '2026-01-01T00:00:00Z', bodyPreview: 'p' }] };
   const out = parseMessageList(json);

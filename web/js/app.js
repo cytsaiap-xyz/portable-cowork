@@ -53,6 +53,7 @@ async function refreshInbox() {
 }
 
 async function openMessage(summary) {
+  ui.setAgentActive(false);
   await withToken(async (token) => {
     const full = await graph.getMessage(token, summary.id);
     const bodyText = graph.extractMessageBodyText(full);
@@ -73,6 +74,7 @@ async function doSummarize(message) {
 }
 
 function startReply(message) {
+  ui.setAgentActive(false);
   const intent = window.prompt('How should the reply read? (optional, e.g. "decline politely")', '') || '';
   withToken(async (token) => {
     ui.showBanner('Drafting reply…');
@@ -88,6 +90,7 @@ function startReply(message) {
 }
 
 function startNewEmail() {
+  ui.setAgentActive(false);
   const instruction = window.prompt('What should this email say?', '');
   if (!instruction) return;
   withToken(async (token) => {
@@ -171,30 +174,30 @@ function showAgent() {
   ui.renderChat(chatHistory, onChatSend, chatBusy);
 }
 
-function onChatSend(text) {
+async function onChatSend(text) {
   if (chatBusy) return;
   chatHistory.push({ role: 'user', content: text });
   chatBusy = true;
   ui.renderChat(chatHistory, onChatSend, true);
-  withToken(async (token) => {
+  try {
+    const token = await auth.getToken();
     const deps = {
       chatWithTools: (messages, tools) => llm.chatWithTools(messages, tools, cfg.vllm),
       executeTool: makeToolExecutor(token),
     };
-    try {
-      const out = await agent.runAgentTurn(chatHistory, deps);
-      chatHistory = out.messages;
-      // If the turn ended with no visible text (e.g. it opened a compose dialog), give feedback.
-      if (!out.reply || !out.reply.trim()) {
-        chatHistory.push({ role: 'assistant', content: 'Done — check the draft dialog if one opened, or ask me anything else.' });
-      }
-    } catch (e) {
-      chatHistory.push({ role: 'assistant', content: `Error: ${e.message}` });
-    } finally {
-      chatBusy = false;
-      ui.renderChat(chatHistory, onChatSend, false);
+    const out = await agent.runAgentTurn(chatHistory, deps);
+    chatHistory = out.messages;
+    // If the turn ended with no visible text (e.g. it opened a compose dialog), give feedback.
+    if (!out.reply || !out.reply.trim()) {
+      chatHistory.push({ role: 'assistant', content: 'Done — check the draft dialog if one opened, or ask me anything else.' });
     }
-  });
+  } catch (e) {
+    ui.showBanner(e.message, true);
+    chatHistory.push({ role: 'assistant', content: `Error: ${e.message}` });
+  } finally {
+    chatBusy = false;
+    ui.renderChat(chatHistory, onChatSend, false);
+  }
 }
 
 function openSettings() {

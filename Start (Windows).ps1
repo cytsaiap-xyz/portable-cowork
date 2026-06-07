@@ -18,7 +18,14 @@ if (Test-Path $configPath) {
 $prefix = "http://localhost:$port/"
 $listener = New-Object System.Net.HttpListener
 $listener.Prefixes.Add($prefix)
-$listener.Start()
+try {
+  $listener.Start()
+} catch {
+  Write-Host "ERROR: could not start the server on $prefix." -ForegroundColor Red
+  Write-Host "Port $port may already be in use, or the host is not a loopback address." -ForegroundColor Red
+  Write-Host "Close whatever is using the port, or change 'app.port' in web/config.json (and update the Azure redirect URI to match)." -ForegroundColor Red
+  exit 1
+}
 Write-Host "Portable Cowork serving '$webDir' at $prefix  (Ctrl+C to stop)"
 Start-Process $prefix
 
