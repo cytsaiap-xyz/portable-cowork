@@ -3,6 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- connect-src intentionally allows http:/https: because the vLLM base URL is operator-configurable
+       at runtime (any internal host/port). graph.microsoft.com + login.microsoftonline.com are listed
+       explicitly for clarity. This widens connect-src by design for an internal, localhost-only tool. -->
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com http: https:; frame-src https://login.microsoftonline.com;" />
   <title>Portable Cowork — Outlook AI Assistant</title>
@@ -16,11 +19,11 @@
       <span id="account-label" class="muted"></span>
       <button id="btn-signin">Sign in</button>
       <button id="btn-signout" hidden>Sign out</button>
-      <button id="btn-settings" title="Settings">⚙︎</button>
+      <button id="btn-settings" title="Settings" aria-label="Settings">⚙︎</button>
     </div>
   </header>
 
-  <div id="banner" class="banner" hidden></div>
+  <div id="banner" class="banner" role="alert" aria-live="polite" hidden></div>
 
   <main class="layout">
     <section class="pane pane-list">

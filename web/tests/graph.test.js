@@ -27,7 +27,12 @@ test('buildListInboxRequest adds $search when provided', () => {
 test('parseMessageList maps to summary shape', () => {
   const json = { value: [{ id: '1', subject: 'Hi', from: { emailAddress: { address: 'a@b.com' } }, receivedDateTime: '2026-01-01T00:00:00Z', bodyPreview: 'p' }] };
   const out = parseMessageList(json);
-  assert.deepEqual(out, [{ id: '1', subject: 'Hi', from: 'a@b.com', receivedDateTime: '2026-01-01T00:00:00Z', bodyPreview: 'p' }]);
+  assert.deepEqual(out, [{ id: '1', subject: 'Hi', from: 'a@b.com', receivedDateTime: '2026-01-01T00:00:00Z', bodyPreview: 'p', isRead: false }]);
+});
+
+test('parseMessageList carries isRead when present', () => {
+  const json = { value: [{ id: '2', subject: 'S', from: { emailAddress: { address: 'x@y.com' } }, receivedDateTime: 't', bodyPreview: 'b', isRead: true }] };
+  assert.equal(parseMessageList(json)[0].isRead, true);
 });
 
 test('buildGetMessageRequest selects body and requests text', () => {

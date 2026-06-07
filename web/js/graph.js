@@ -26,6 +26,7 @@ export function parseMessageList(json) {
     from: m.from?.emailAddress?.address || '',
     receivedDateTime: m.receivedDateTime || '',
     bodyPreview: m.bodyPreview || '',
+    isRead: Boolean(m.isRead),
   }));
 }
 

@@ -17,12 +17,20 @@ export function buildDraftPrompt(instruction) {
 }
 
 export function parseDraftOutput(text) {
-  const trimmed = (text || '').trim();
-  const match = trimmed.match(/^Subject:\s*(.*?)\s*\n([\s\S]*)$/i);
-  if (match) {
-    return { subject: match[1].trim(), body: match[2].trim() };
+  let cleaned = (text || '').trim();
+  // Unwrap a surrounding code fence (``` or ```lang ... ```).
+  const fence = cleaned.match(/^```[^\n]*\n([\s\S]*?)\n?```$/);
+  if (fence) cleaned = fence[1].trim();
+  // Find the first line that looks like a Subject: header, allowing markdown emphasis and
+  // dropping any preamble the model added before it. Body is everything after that line.
+  const lines = cleaned.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^\s*\**\s*subject\s*\**\s*:\s*\**\s*(.*?)\s*\**\s*$/i);
+    if (m) {
+      return { subject: m[1].trim(), body: lines.slice(i + 1).join('\n').trim() };
+    }
   }
-  return { subject: '', body: trimmed };
+  return { subject: '', body: cleaned };
 }
 
 export function buildReplyPrompt(originalMessage, intent) {

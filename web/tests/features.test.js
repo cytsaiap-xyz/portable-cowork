@@ -32,6 +32,24 @@ test('parseDraftOutput falls back to empty subject when no Subject line', () => 
   assert.equal(body, 'Just a body with no subject line');
 });
 
+test('parseDraftOutput handles preamble before the subject line', () => {
+  const { subject, body } = parseDraftOutput('Here is your email:\n\nSubject: Hi there\n\nHello team.');
+  assert.equal(subject, 'Hi there');
+  assert.equal(body, 'Hello team.');
+});
+
+test('parseDraftOutput handles markdown-bold Subject label', () => {
+  const { subject, body } = parseDraftOutput('**Subject:** Important Update\n\nPlease review.');
+  assert.equal(subject, 'Important Update');
+  assert.equal(body, 'Please review.');
+});
+
+test('parseDraftOutput unwraps a code-fenced draft', () => {
+  const { subject, body } = parseDraftOutput('```\nSubject: Quote\n\nPlease send a quote.\n```');
+  assert.equal(subject, 'Quote');
+  assert.equal(body, 'Please send a quote.');
+});
+
 test('buildReplyPrompt includes original and intent', () => {
   const out = buildReplyPrompt(msg, 'decline politely');
   assert.match(out[1].content, /Q3 budget/);

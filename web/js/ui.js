@@ -51,7 +51,7 @@ export function renderMessageList(messages, onSelect) {
   ul.innerHTML = '';
   for (const m of messages) {
     const li = document.createElement('li');
-    li.className = 'message-item';
+    li.className = m.isRead === false ? 'message-item unread' : 'message-item';
     li.innerHTML = `<div class="message-subject">${escapeHtml(m.subject)}</div>
       <div class="message-meta">${escapeHtml(formatSender(m.from))} · ${escapeHtml(m.receivedDateTime)}</div>
       <div class="message-meta">${escapeHtml(m.bodyPreview)}</div>`;
