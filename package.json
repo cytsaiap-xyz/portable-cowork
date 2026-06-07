@@ -1,0 +1,10 @@
+{
+  "name": "portable-cowork",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Portable browser-only AI assistant connecting company vLLM to Outlook via Microsoft Graph. Dev-only metadata; not shipped to end users.",
+  "scripts": {
+    "test": "node --test web/tests/"
+  }
+}
