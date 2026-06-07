@@ -87,6 +87,9 @@ export function parseToolCalls(message) {
 // deps.chatWithTools(messages, tools) -> assistant message ({content, tool_calls?})
 // deps.executeTool(name, args) -> JSON-serializable result
 
+// Contract: `history` MUST already include the system message (AGENT_SYSTEM_PROMPT) — the loop does
+// not prepend it. The caller should replace its conversation state with the returned `out.messages`.
+// `out.reply` may be an empty string if the model returns neither content nor tool calls.
 export async function runAgentTurn(history, deps, opts = {}) {
   const maxSteps = opts.maxSteps ?? 5;
   const tools = buildToolSchemas();
@@ -103,9 +106,16 @@ export async function runAgentTurn(history, deps, opts = {}) {
       try {
         result = await deps.executeTool(call.name, call.args);
       } catch (e) {
-        result = { error: e.message };
+        result = { error: e?.message || String(e) };
       }
-      messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(result) });
+      let content;
+      try {
+        content = JSON.stringify(result ?? null);
+      } catch {
+        content = JSON.stringify({ error: 'tool result could not be serialized' });
+      }
+      if (content === undefined) content = 'null';
+      messages.push({ role: 'tool', tool_call_id: call.id, content });
     }
   }
   return { messages, reply: 'I reached the maximum number of steps. Please refine your request.' };

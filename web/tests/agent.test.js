@@ -77,6 +77,31 @@ test('runAgentTurn captures tool errors as tool results instead of throwing', as
   assert.equal(out.reply, 'Sorry, that failed.');
 });
 
+test('runAgentTurn captures a non-Error throw with a usable message', async () => {
+  const seq = [
+    { role: 'assistant', content: null, tool_calls: [{ id: 't1', function: { name: 'get_message', arguments: '{}' } }] },
+    { role: 'assistant', content: 'done' },
+  ];
+  let i = 0;
+  const deps = { chatWithTools: async () => seq[i++], executeTool: async () => { throw 'plain string failure'; } };
+  const out = await runAgentTurn([{ role: 'user', content: 'x' }], deps);
+  const toolMsg = out.messages.find((m) => m.role === 'tool');
+  assert.match(toolMsg.content, /plain string failure/);
+});
+
+test('runAgentTurn serializes an undefined tool result without crashing', async () => {
+  const seq = [
+    { role: 'assistant', content: null, tool_calls: [{ id: 't1', function: { name: 'list_inbox', arguments: '{}' } }] },
+    { role: 'assistant', content: 'ok' },
+  ];
+  let i = 0;
+  const deps = { chatWithTools: async () => seq[i++], executeTool: async () => undefined };
+  const out = await runAgentTurn([{ role: 'user', content: 'x' }], deps);
+  const toolMsg = out.messages.find((m) => m.role === 'tool');
+  assert.equal(typeof toolMsg.content, 'string');
+  assert.equal(toolMsg.content, 'null');
+});
+
 test('runAgentTurn stops after maxSteps of continuous tool calls', async () => {
   const deps = {
     chatWithTools: async () => ({ role: 'assistant', content: null, tool_calls: [{ id: 'c', function: { name: 'list_inbox', arguments: '{}' } }] }),
