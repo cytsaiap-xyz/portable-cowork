@@ -5,6 +5,6 @@
   "type": "module",
   "description": "Portable browser-only AI assistant connecting company vLLM to Outlook via Microsoft Graph. Dev-only metadata; not shipped to end users.",
   "scripts": {
-    "test": "node --test web/tests/"
+    "test": "node --test web/tests/*.test.js"
   }
 }
